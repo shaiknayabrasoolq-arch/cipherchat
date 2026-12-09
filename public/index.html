@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CipherChat – private end-to-end encrypted chat</title>
+<style>
+:root{--ink:#0b1437;--ink2:#16225a;--vio:#5b5bf0;--vio2:#7a5af8;--mint:#12c99b;--amber:#ffb547;--paper:#f3f5fb;--line:#e1e6f2;--mute:#66729a;--card:#fff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+svg{display:block}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* Landing */
+#join{min-height:100%;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:48px 6vw;background:var(--ink);color:#fff;position:relative;overflow:hidden}
+#join::before{content:"";position:absolute;width:620px;height:620px;right:-140px;top:-160px;background:radial-gradient(circle,rgba(122,90,248,.45),transparent 65%);pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:-.01em}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--vio),var(--vio2));display:grid;place-items:center}
+.logo svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hl{position:relative;max-width:520px}
+.hl h1{font-size:clamp(2.1rem,4.6vw,3.5rem);line-height:1.04;letter-spacing:-.035em;margin:34px 0 14px;font-weight:800}
+.hl>p{color:#b7c2e6;font-size:1.05rem;line-height:1.55;margin:0 0 26px;max-width:46ch}
+#jf{background:#fff;color:var(--ink);border-radius:16px;padding:20px;display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#jf input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fafbff}
+#jf input:focus{border-color:var(--vio);outline:none;box-shadow:0 0 0 3px rgba(91,91,240,.2)}
+.cta{background:linear-gradient(135deg,var(--vio),var(--vio2));color:#fff;border:0;border-radius:10px;padding:13px 16px;font-weight:700;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.cta:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(91,91,240,.4)}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;color:#b7c2e6;font-size:.86rem}
+.trust span{display:flex;align-items:center;gap:6px}
+.trust i{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+.demo{position:relative;background:#101c4a;border:1px solid #2a3a7a;border-radius:20px;padding:22px;box-shadow:0 30px 60px rgba(0,0,0,.4)}
+.demo h2{margin:0 0 16px;font-size:.95rem;font-weight:600;color:#b7c2e6}
+.dr{border-radius:12px;padding:14px 16px;min-height:76px}
+.dr small{display:block;font-size:.78rem;margin-bottom:6px;opacity:.8}
+.dr.p{background:#fff;color:var(--ink);font-size:1.05rem;font-weight:600}
+.dr.c{background:#0a1236;border:1px dashed #3a4c8f;color:var(--amber);font-size:.86rem;word-break:break-all;line-height:1.5}
+.lk{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--mint);font-size:.88rem;font-weight:600}
+.lk svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lk::before,.lk::after{content:"";flex:1;height:1px;background:#2a3a7a}
+
+/* App */
+#app{display:none;height:100vh;height:100dvh;grid-template-columns:272px 1fr}
+#app.wire-open{grid-template-columns:272px 1fr 340px}
+#side{background:var(--ink);color:#fff;padding:18px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+.chip{background:#16225a;border-radius:12px;padding:12px 14px;font-size:.88rem;color:#b7c2e6}
+.chip b{display:block;color:#fff;font-size:1rem;margin-top:2px;word-break:break-all}
+#side h3{margin:0 0 8px;font-size:.88rem;font-weight:600;color:#b7c2e6}
+.person{display:flex;gap:10px;padding:10px;border-radius:12px;background:#121d4f;margin-bottom:8px}
+.person .nm{font-weight:600;font-size:.94rem}
+.person .st{font-size:.76rem;color:var(--mint);margin-top:1px}
+.person .sn{font-size:.72rem;color:#9fb0d6;margin-top:6px;line-height:1.5}
+.hint{font-size:.86rem;color:#9fb0d6;line-height:1.5}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.9rem;color:#fff}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:600;color:#0b8a6a;background:#dcf7ef;border-radius:99px;padding:3px 9px;margin-top:3px}
+.pill svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ghost{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:600;font-size:.88rem;cursor:pointer}
+.ghost:hover{border-color:var(--vio);color:var(--vio)}
+.mob{display:none}
+#log{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:10px;align-items:flex-end;max-width:min(78%,560px)}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.bub{background:#fff;border-radius:16px 16px 16px 4px;padding:10px 14px;box-shadow:0 1px 2px rgba(11,20,55,.08);line-height:1.45;word-wrap:break-word;min-width:0}
+.msg.me .bub{background:linear-gradient(135deg,var(--vio),var(--vio2));color:#fff;border-radius:16px 16px 4px 16px}
+.who{font-size:.76rem;font-weight:700;color:var(--vio);margin-bottom:2px}
+.tm{font-size:.7rem;opacity:.6;margin-top:4px;text-align:right}
+.file{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit}
+.file .ic{width:38px;height:38px;border-radius:10px;background:rgba(91,91,240,.12);display:grid;place-items:center;flex:none}
+.msg.me .file .ic{background:rgba(255,255,255,.22)}
+.file svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.file b{display:block;font-size:.92rem;word-break:break-all}
+.file span{font-size:.76rem;opacity:.75}
+.sys{align-self:center;font-size:.78rem;color:var(--mute);background:#e8ecf7;border-radius:99px;padding:4px 12px;text-align:center}
+#bar{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#fff;border-top:1px solid var(--line)}
+#bar input[type=text]{flex:1;min-width:0;padding:12px 16px;border:1.5px solid var(--line);border-radius:99px;background:#fafbff}
+#bar input[type=text]:focus{border-color:var(--vio);outline:none}
+.rb{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;flex:none}
+.rb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.att{background:#eef0fb;color:var(--vio)}
+.snd{background:linear-gradient(135deg,var(--vio),var(--vio2));color:#fff}
+#wire{display:none;background:var(--ink);color:#fff;padding:18px;overflow-y:auto;min-height:0}
+#app.wire-open #wire{display:block}
+#wire h2{margin:0 0 6px;font-size:1.02rem}
+#wire p{margin:0 0 12px;font-size:.82rem;line-height:1.5;color:#9fb0d6}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;color:var(--ink);background:var(--mint);border-radius:6px;padding:2px 7px;margin-bottom:14px}
+.r{background:#0a1236;border:1px solid #243374;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.r i{display:block;font-style:normal;font-size:.74rem;color:#9fb0d6;margin-bottom:4px}
+.r div{font-size:.72rem;color:var(--amber);word-break:break-all;line-height:1.45}
+.sb{display:none}
+@media (max-width:900px){
+ #join{grid-template-columns:1fr;padding:28px 22px 40px;gap:30px}
+ .hl h1{margin-top:24px}
+ #app,#app.wire-open{grid-template-columns:1fr}
+ #side{position:fixed;inset:0 auto 0 0;width:285px;z-index:20;transform:translateX(-102%);transition:transform .22s}
+ #app.side-open #side{transform:none}
+ #wire{display:block;position:fixed;inset:0 0 0 auto;width:min(350px,92vw);z-index:20;transform:translateX(102%);transition:transform .22s}
+ #app.wire-open #wire{transform:none}
+ .mob{display:inline-flex}
+ .sb{display:block;position:fixed;inset:0;background:rgba(11,20,55,.5);z-index:10}
+ .msg{max-width:90%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="join">
+  <div class="hl">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg></div>CipherChat</div>
+    <h1>Private chat that even our server can't read.</h1>
+    <p>Messages and files are locked inside your browser before they leave. Open two tabs and watch it happen.</p>
+    <form id="jf">
+      <input type="text" id="name" placeholder="Your name" aria-label="Your name" maxlength="20" required>
+      <input type="text" id="room" placeholder="Room name, for example expo" aria-label="Room name" maxlength="30" required>
+      <button class="cta" type="submit">Join secure room</button>
+    </form>
+    <div class="trust"><span><i></i>AES-256-GCM encryption</span><span><i></i>Keys never leave your device</span><span><i></i>No phone number needed</span></div>
+  </div>
+  <div class="demo" aria-hidden="true">
+    <h2>Live view of what travels over the network</h2>
+    <div class="dr p"><small>You type</small><div id="dPlain">&nbsp;</div></div>
+    <div class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Locked in your browser</div>
+    <div class="dr c"><small>The server sees</small><div id="dCipher" class="mono">&nbsp;</div></div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="sb" id="sb"></div>
+  <aside id="side">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg></div>CipherChat</div>
+    <div class="chip">Room<b id="roomName"></b></div>
+    <div>
+      <h3>People here</h3>
+      <div id="people"></div>
+      <div class="hint" id="hint">Share the room name with a friend. Once they join, a secure channel is set up automatically.</div>
+    </div>
+  </aside>
+  <main id="main">
+    <div class="top">
+      <button class="ghost mob" id="bSide" aria-label="Show people">People</button>
+      <div class="t"><b id="roomTitle"></b><span class="pill"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>End-to-end encrypted</span></div>
+      <button class="ghost" id="bWire">Server view</button>
+    </div>
+    <div id="log"></div>
+    <div id="bar">
+      <label class="rb att" title="Send an encrypted file (max 4 MB)" tabindex="0"><svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 01-7-7l8.8-8.8a3.3 3.3 0 014.7 4.7l-8.8 8.8a1.7 1.7 0 01-2.4-2.4l8-8"/></svg><input type="file" id="file" hidden></label>
+      <input type="text" id="txt" placeholder="Type a message" aria-label="Message" autocomplete="off">
+      <button class="rb snd" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+    </div>
+  </main>
+  <aside id="wire">
+    <h2>What the server sees</h2>
+    <span class="tag">AES-256-GCM</span>
+    <p>Every message as it travels. Without the key, this scrambled text is all anyone can read, including us.</p>
+    <div id="spy"></div>
+  </aside>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const b64 = buf => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const EC = { name: 'ECDH', namedCurve: 'P-256' };
+let socket, kp, myPub, peers = {};
+
+/* Landing demo: plaintext turns into ciphertext */
+(function () {
+  const S = ['Meet at the canteen at 5', 'Project demo is ready', 'Sending the report now', 'This is only for you'];
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const rnd = n => Array.from({ length: n }, () => A[Math.floor(Math.random() * A.length)]).join('');
+  const P = $('dPlain'), C = $('dCipher');
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { P.textContent = S[0]; C.textContent = rnd(56); return; }
+  let i = 0;
+  (function run() {
+    const t = S[i++ % S.length]; let k = 0; P.textContent = ''; C.textContent = '';
+    (function type() {
+      P.textContent = t.slice(0, ++k);
+      if (k < t.length) return setTimeout(type, 45);
+      let n = 0;
+      (function scr() { C.textContent = rnd(56); if (++n < 14) return setTimeout(scr, 60); setTimeout(run, 2400); })();
+    })();
+  })();
+})();
+
+/* Crypto helpers */
+async function enc(key, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes);
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function safety(a, b) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode([a, b].sort().join('|')));
+  const d = Array.from(new Uint8Array(h).slice(0, 10)).map(x => String(x).padStart(3, '0')).join('');
+  return d.match(/.{5}/g).join(' ');
+}
+const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+function avatar(n) { const a = document.createElement('div'); a.className = 'av'; a.textContent = (n[0] || '?').toUpperCase(); a.style.background = 'hsl(' + hue(n) + ' 62% 46%)'; return a; }
+const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fsize = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+
+/* Join */
+$('jf').onsubmit = async e => {
+  e.preventDefault();
+  if (!window.crypto || !crypto.subtle) { alert('Encryption needs a secure page. Open this site over HTTPS or on localhost.'); return; }
+  const name = $('name').value.trim(), room = $('room').value.trim();
+  kp = await crypto.subtle.generateKey(EC, true, ['deriveKey']);
+  myPub = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+  socket = io();
+  socket.on('peers', l => l.forEach(addPeer));
+  socket.on('peer-joined', addPeer);
+  socket.on('peer-left', id => { if (peers[id]) { sys(peers[id].name + ' left'); delete peers[id]; renderPeers(); } });
+  socket.on('msg', onMsg);
+  socket.emit('join', { room, name, pub: myPub });
+  $('roomName').textContent = room; $('roomTitle').textContent = room;
+  $('join').style.display = 'none'; $('app').style.display = 'grid';
+  if (innerWidth > 900) $('app').classList.add('wire-open');
+  sys('Your private key was created in this browser and never leaves it.');
+};
+$('bWire').onclick = () => { $('app').classList.toggle('wire-open'); $('app').classList.remove('side-open'); };
+$('bSide').onclick = () => { $('app').classList.add('side-open'); };
+$('sb').onclick = () => { $('app').classList.remove('side-open'); };
+document.addEventListener('click', e => { if (innerWidth <= 900 && $('app').classList.contains('wire-open') && !e.target.closest('#wire,#bWire')) $('app').classList.remove('wire-open'); });
+
+async function addPeer(p) {
+  const pk = await crypto.subtle.importKey('raw', unb64(p.pub), EC, false, []);
+  const key = await crypto.subtle.deriveKey({ name: 'ECDH', public: pk }, kp.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  peers[p.id] = { name: p.name, key, safe: await safety(myPub, p.pub) };
+  sys(p.name + ' joined. Secure channel ready.');
+  renderPeers();
+}
+function renderPeers() {
+  const box = $('people'); box.innerHTML = '';
+  const v = Object.values(peers);
+  $('hint').style.display = v.length ? 'none' : 'block';
+  v.forEach(p => {
+    const d = document.createElement('div'); d.className = 'person'; d.appendChild(avatar(p.name));
+    const t = document.createElement('div');
+    const n = document.createElement('div'); n.className = 'nm'; n.textContent = p.name;
+    const s = document.createElement('div'); s.className = 'st'; s.textContent = 'Secure channel active';
+    const f = document.createElement('div'); f.className = 'sn mono'; f.textContent = 'Safety number: ' + p.safe;
+    t.append(n, s, f); d.appendChild(t); box.appendChild(d);
+  });
+}
+
+/* Send and receive */
+async function sendObj(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  for (const [id, p] of Object.entries(peers)) {
+    const payload = await enc(p.key, bytes);
+    socket.emit('msg', { to: id, payload });
+    spy('Sent to ' + p.name, payload.ct);
+  }
+}
+async function onMsg({ from, payload }) {
+  const p = peers[from]; if (!p) return;
+  spy('Received from ' + p.name, payload.ct);
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(payload.iv) }, p.key, unb64(payload.ct));
+    show(p.name, JSON.parse(new TextDecoder().decode(pt)), false);
+  } catch (err) { sys('A message could not be verified and was discarded.'); }
+}
+$('send').onclick = async () => {
+  const t = $('txt').value.trim(); if (!t) return;
+  if (!Object.keys(peers).length) { sys('No one else is in this room yet.'); return; }
+  $('txt').value = '';
+  const o = { t: 'text', text: t };
+  show('You', o, true); await sendObj(o);
+};
+$('txt').onkeydown = e => { if (e.key === 'Enter') $('send').click(); };
+document.querySelector('label.att').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 4e6) { sys('File is too large. The maximum is 4 MB.'); return; }
+  if (!Object.keys(peers).length) { sys('No one else is in this room yet.'); return; }
+  const o = { t: 'file', name: f.name, mime: f.type || 'application/octet-stream', data: b64(await f.arrayBuffer()) };
+  show('You', o, true); await sendObj(o);
+};
+
+/* Rendering */
+function show(who, o, me) {
+  const w = document.createElement('div'); w.className = 'msg' + (me ? ' me' : '');
+  if (!me) w.appendChild(avatar(who));
+  const b = document.createElement('div'); b.className = 'bub';
+  if (!me) { const n = document.createElement('div'); n.className = 'who'; n.textContent = who; b.appendChild(n); }
+  if (o.t === 'text') { const t = document.createElement('div'); t.textContent = o.text; b.appendChild(t); }
+  else {
+    const bytes = unb64(o.data);
+    const a = document.createElement('a'); a.className = 'file';
+    a.href = URL.createObjectURL(new Blob([bytes], { type: o.mime })); a.download = o.name;
+    a.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg></div>';
+    const t = document.createElement('div'), n = document.createElement('b'), s = document.createElement('span');
+    n.textContent = o.name; s.textContent = fsize(bytes.length) + ' · tap to save'; t.append(n, s); a.appendChild(t); b.appendChild(a);
+  }
+  const tm = document.createElement('div'); tm.className = 'tm'; tm.textContent = clock(); b.appendChild(tm);
+  w.appendChild(b); $('log').appendChild(w); $('log').scrollTop = 1e9;
+}
+function sys(t) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = t; $('log').appendChild(d); $('log').scrollTop = 1e9; }
+function spy(label, ct) {
+  const r = document.createElement('div'); r.className = 'r';
+  const i = document.createElement('i'); i.textContent = label;
+  const d = document.createElement('div'); d.className = 'mono'; d.textContent = ct.slice(0, 140) + (ct.length > 140 ? '...' : '');
+  r.append(i, d); $('spy').prepend(r);
+}
+</script>
+</body>
+</html>
